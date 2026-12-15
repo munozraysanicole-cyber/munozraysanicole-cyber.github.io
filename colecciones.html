@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head><base href="/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Colecciones · Gravotech RD</title>
+  <meta name="description" content="Reconocimientos en acrílico, trofeos, copas, placas, sellos y señales de Gravotech RD. Cada pieza en 360° con sus colores.">
+  <meta name="theme-color" content="#060b14">
+  <link rel="icon" type="image/png" href="img/logo-color.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..700&family=Jost:ital,wght@0,400..700;1,400..600&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.min.js",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "gsap": "./vendor/gsap/index.js",
+      "gsap/": "./vendor/gsap/",
+      "polygon-clipping": "./vendor/polygon-clipping/dist/polygon-clipping.esm.js",
+      "splaytree": "./vendor/splaytree/dist/splaytree.js",
+      "robust-predicates": "./vendor/robust-predicates/index.js",
+      "lenis": "./vendor/lenis/dist/lenis.mjs"
+    }
+  }
+  </script>
+  <link rel="modulepreload" href="js/paginas/colecciones.js">
+  <link rel="modulepreload" href="js/catalogo.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="vendor/gsap/gsap-core.js">
+  <script type="speculationrules">{ "prefetch": [{ "where": { "href_matches": "/*.html" }, "eagerness": "moderate" }] }</script>
+</head>
+<body>
+  <div class="grano" aria-hidden="true"></div>
+  <p class="aviso-prototipo">Prototipo de rediseño para Gravotech RD. No es el sitio oficial.</p>
+
+  <header class="cabecera" id="cabecera">
+    <a class="marca" href="/" aria-label="Gravotech RD, inicio"><img src="img/logo-blanco.png" alt="Gravotech" width="609" height="154"></a>
+    <nav class="menu" aria-label="Principal">
+      <a href="/" data-pagina="inicio">Inicio</a>
+      <div class="desplegable" id="menu-colecciones">
+        <a class="desplegable-boton" href="/colecciones" data-pagina="colecciones" aria-expanded="false" aria-controls="menu-categorias">Colecciones<span class="chevron" aria-hidden="true"></span></a>
+        <div class="desplegable-panel" id="menu-categorias" hidden>
+          <ul class="desplegable-lista" id="menu-lista"></ul>
+          <a class="desplegable-todo" href="/colecciones">Ver todo el catálogo</a>
+        </div>
+      </div>
+      <a href="/personalizados" data-pagina="personalizados">Personalizados</a>
+      <a href="/taller" data-pagina="taller">El taller</a>
+    </nav>
+    <button class="boton-estuche" id="abrir-estuche" type="button" aria-label="Abrir tu estuche de cotización">
+      <span>Tu estuche</span><span class="contador" id="contador-estuche">0</span>
+    </button>
+    <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu-movil" aria-label="Abrir el menú"><span></span></button>
+  </header>
+
+  <div class="ficha" id="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-nombre" hidden>
+    <div class="ficha-escena">
+      <canvas class="lienzo" id="lienzo-ficha" aria-label="Pieza en 3D, arrastra para girarla"></canvas>
+      <img class="ficha-foto" id="ficha-foto" alt="" hidden>
+      <div class="ficha-vistas" role="tablist" aria-label="Vista">
+        <button type="button" role="tab" id="vista-3d" aria-selected="true">360°</button>
+        <button type="button" role="tab" id="vista-foto" aria-selected="false">Foto real</button>
+      </div>
+      <p class="ficha-nota" id="ficha-nota"></p>
+    </div>
+    <div class="ficha-panel">
+      <button class="cerrar" id="ficha-cerrar" type="button" aria-label="Cerrar la ficha">Cerrar</button>
+      <p class="ficha-coleccion" id="ficha-coleccion"></p>
+      <h2 class="ficha-nombre" id="ficha-nombre"></h2>
+      <p class="ficha-desc" id="ficha-desc"></p>
+      <div class="ficha-bloque" id="ficha-bloque-medidas">
+        <h3>Medida</h3>
+        <div class="chips" id="ficha-medidas"></div>
+      </div>
+      <div class="ficha-bloque" id="ficha-bloque-colores">
+        <h3>Color <span id="ficha-color-nombre"></span></h3>
+        <div class="muestras grandes" id="ficha-colores"></div>
+      </div>
+      <div class="ficha-bloque">
+        <label for="ficha-texto"><h3>Texto a grabar <span>opcional</span></h3></label>
+        <textarea id="ficha-texto" rows="2" placeholder="Nombre de la persona homenajeada y dedicatoria"></textarea>
+      </div>
+      <div class="ficha-compra">
+        <div class="cantidad" role="group" aria-label="Cantidad">
+          <button type="button" id="cant-menos" aria-label="Reducir cantidad">−</button>
+          <output id="cant-valor">1</output>
+          <button type="button" id="cant-mas" aria-label="Aumentar cantidad">+</button>
+        </div>
+        <button class="boton boton-oro" id="ficha-estuche" type="button">Agregar a mi solicitud</button>
+      </div>
+      <ul class="garantias">
+        <li>Prueba digital gratis antes de producir</li>
+        <li>Fabricado y grabado en nuestro taller</li>
+        <li>Entrega coordinada para la fecha de tu evento</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Estuche: la cotización -->
+  <aside class="estuche" id="estuche" aria-labelledby="estuche-titulo" hidden>
+    <div class="estuche-velo" id="estuche-velo"></div>
+    <div class="estuche-caja" role="dialog" aria-modal="true" aria-labelledby="estuche-titulo">
+      <div class="estuche-cabeza">
+        <h2 id="estuche-titulo">Solicitar presupuesto</h2>
+        <button class="cerrar" id="estuche-cerrar" type="button" aria-label="Cerrar solicitud de presupuesto">×</button>
+      </div>
+      <div class="estuche-paso" id="paso-lista">
+        <ul class="estuche-lista" id="estuche-lista"></ul>
+        <div class="estuche-vacio" id="estuche-vacio">
+          <p>Aún no has agregado piezas a tu solicitud.</p>
+          <p>Elige una pieza del catálogo o diseña una en Personalizados.</p>
+        </div>
+        <div class="estuche-pie">
+          <p class="estuche-resumen" id="estuche-resumen"></p>
+          <button class="boton boton-oro" id="estuche-continuar" type="button">Continuar con mi solicitud</button>
+        </div>
+      </div>
+      <form class="estuche-paso presupuesto-form" id="paso-datos" hidden>
+        <p class="estuche-explica presupuesto-intro">Cuéntanos tu idea y prepara tu consulta para enviarla por WhatsApp.</p>
+        <div class="presupuesto-campos">
+          <label>Nombre completo <span aria-hidden="true">*</span><input id="dato-nombre" required autocomplete="name" placeholder="Tu nombre completo"></label>
+          <label>Correo electrónico <span>opcional</span><input id="dato-email" type="email" autocomplete="email" placeholder="tu@email.com"></label>
+          <label>Teléfono / WhatsApp <span>opcional</span><input id="dato-telefono" type="tel" autocomplete="tel" placeholder="Tu número de contacto"></label>
+          <label>Tipo de pieza <span>opcional</span><select id="dato-tipo"><option value="">Seleccionar</option><option>Reconocimiento en acrílico</option><option>Trofeo, copa o medalla</option><option>Placa</option><option>Sello</option><option>Señal o letrero</option><option>Artículo personalizado</option><option>Otro</option></select></label>
+          <label>Empresa o institución <span>opcional</span><input id="dato-empresa" autocomplete="organization" placeholder="Nombre de tu empresa"></label>
+          <label>Fecha del evento <span>opcional</span><input id="dato-fecha" type="date"></label>
+          <label class="presupuesto-ancho">Cantidad estimada <span>opcional</span><input id="dato-cantidad" type="number" min="1" inputmode="numeric" placeholder="Ej.: 10"></label>
+          <label class="presupuesto-ancho">Mensaje <span>opcional</span><textarea id="dato-notas" rows="3" placeholder="Cuéntanos sobre tu proyecto: diseño, material, fecha de entrega o cualquier otro detalle."></textarea></label>
+        </div>
+        <p class="presupuesto-adjuntos">¿Tienes un logo o boceto? Puedes enviarlo a <a href="mailto:gravotechrd@gmail.com">gravotechrd@gmail.com</a> e indicar tu nombre.</p>
+        <div class="estuche-pie presupuesto-acciones">
+          <button class="boton boton-linea" id="datos-volver" type="button">Ver piezas seleccionadas</button>
+          <button class="boton boton-oro" type="submit">Preparar consulta</button>
+        </div>
+      </form>
+      <div class="estuche-paso" id="paso-listo" hidden>
+        <div class="sello" aria-hidden="true"><span>G</span></div>
+        <h3>Tu solicitud de presupuesto está lista</h3>
+        <p class="estuche-explica">Revisa tu mensaje y envíalo a Gravotech por WhatsApp.</p>
+        <pre class="mensaje-wa" id="mensaje-wa"></pre>
+        <div class="estuche-pie">
+          <button class="boton boton-linea" id="copiar-pedido" type="button">Copiar solicitud</button>
+          <a class="boton boton-oro" id="enviar-wa" href="#" target="_blank" rel="noopener">Abrir en WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="pagina">
+    <section class="catalogo" id="catalogo" aria-labelledby="catalogo-titulo">
+      <div class="envoltura">
+        <div class="seccion-cabeza">
+          <h1 class="titulo-seccion" id="catalogo-titulo">Colecciones</h1>
+          <p class="entrada">Cada pieza se diseña, se corta y se graba en nuestro taller. Elige una y mírala en 360° con todos sus colores.</p>
+        </div>
+        <div class="catalogo-controles">
+          <label class="catalogo-campo">Buscar producto<input id="catalogo-busqueda" type="search" placeholder="Ej.: placa o Casiopea" autocomplete="off"></label>
+          <label class="catalogo-campo">Color<select id="catalogo-color"><option value="">Todos los colores</option><option value="transparente">Transparente</option><option value="dorado">Dorado</option><option value="plateado">Plateado</option><option value="rojo">Rojo</option><option value="verde">Verde</option><option value="azul">Azul</option><option value="amarillo">Amarillo</option><option value="negro">Negro</option><option value="gris">Gris</option><option value="bronce">Bronce</option></select></label>
+          <div class="selector" id="selector-categoria">
+            <button type="button" class="selector-boton" id="selector-boton" aria-haspopup="listbox" aria-expanded="false">
+              <span class="selector-etiqueta">Categoría</span>
+              <span class="selector-valor" id="selector-valor">Todo el catálogo</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+            <ul class="selector-lista" id="selector-lista" role="listbox" aria-label="Categoría" hidden></ul>
+          </div>
+          <label class="catalogo-campo catalogo-limite-campo">Productos por página<select id="catalogo-limite"><option value="12">12 productos</option><option value="24">24 productos</option><option value="48">48 productos</option></select></label>
+          <div class="filtros" id="filtros" role="tablist" aria-label="Colecciones de acrílico"></div>
+        </div>
+        <p class="filtro-nota" id="filtro-nota"></p>
+        <p id="catalogo-resultados" role="status" aria-live="polite"></p>
+        <div class="rejilla" id="rejilla"></div>
+        <nav class="catalogo-paginacion" aria-label="Páginas del catálogo" hidden><button class="boton boton-linea" id="catalogo-anterior" type="button">Anterior</button><span id="catalogo-pagina" aria-live="polite"></span><button class="boton boton-linea" id="catalogo-siguiente" type="button">Siguiente</button></nav>
+        <button class="boton boton-linea catalogo-ver-mas" id="catalogo-ver-mas" type="button" hidden>Ver más productos</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="envoltura pie-rejilla">
+      <div>
+        <img src="img/logo-blanco.png" alt="Gravotech" width="609" height="154" class="pie-logo" loading="lazy">
+        <p>Reconocimientos en acrílico, placas, trofeos y sellos. Hechos en nuestro taller de Santo Domingo.</p>
+      </div>
+      <div>
+        <h3>Explora</h3>
+        <ul class="pie-enlaces">
+          <li><a href="/colecciones">Colecciones</a></li>
+          <li><a href="/personalizados">Personalizados</a></li>
+          <li><a href="/taller">El taller</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Escríbenos</h3>
+        <ul class="contacto">
+          <li><a href="https://wa.me/18297224461" target="_blank" rel="noopener"><svg class="icono-wa" viewBox="0 0 32 32" aria-hidden="true"><use href="img/iconos.svg#glifo-wa"/></svg>829-722-4461</a></li>
+          <li><a href="https://wa.me/18095353237" target="_blank" rel="noopener"><svg class="icono-wa" viewBox="0 0 32 32" aria-hidden="true"><use href="img/iconos.svg#glifo-wa"/></svg>809-535-3237</a></li>
+          <li><span class="icono-correo" aria-hidden="true">@</span>gravotechrd@gmail.com</li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <a class="wa-flotante" href="https://wa.me/18297224461?text=Hola%20Gravotech%2C%20quiero%20cotizar%20un%20reconocimiento." target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp al 829-722-4461"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="img/iconos.svg#glifo-wa"/></svg><span>829-722-4461</span></a>
+
+  <script type="module" src="js/paginas/colecciones.js"></script>
+</body>
+</html>

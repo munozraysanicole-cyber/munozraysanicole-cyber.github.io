@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head><base href="/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Servicios · Gravotech RD</title>
+  <meta name="description" content="Logo Cut: reconocimientos en acrílico con la forma de tu logo. También ofrecemos corte, grabado e impresión en Santo Domingo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..800&family=Jost:wght@300..700&family=Montserrat:wght@400;500;600;700;800&family=Quicksand:wght@300..700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="importmap">{"imports":{"gsap":"./node_modules/gsap/index.js"}}</script>
+<link rel="icon" type="image/png" href="img/logo-color.png">
+</head>
+<body class="pagina-interna">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="glifo-wa" viewBox="0 0 32 32"><path fill="currentColor" d="M16 .4C7.4.4.4 7.4.4 16c0 2.8.7 5.5 2.1 7.9L.3 31.6l7.9-2.1c2.3 1.3 5 2 7.8 2 8.6 0 15.6-7 15.6-15.6S24.6.4 16 .4zm0 28.5c-2.4 0-4.8-.6-6.9-1.9l-.5-.3-4.7 1.2 1.3-4.6-.3-.5C3.6 20.8 2.9 18.4 2.9 16 2.9 8.8 8.8 2.9 16 2.9S29.1 8.8 29.1 16 23.2 28.9 16 28.9zm7.2-9.8c-.4-.2-2.3-1.1-2.7-1.3-.4-.1-.6-.2-.9.2-.3.4-1 1.3-1.3 1.5-.2.3-.5.3-.9.1-.4-.2-1.7-.6-3.2-2-1.2-1-2-2.3-2.2-2.7-.2-.4 0-.6.2-.8.2-.2.4-.5.6-.7.2-.2.3-.4.4-.7.1-.3 0-.5 0-.7-.1-.2-.9-2.1-1.2-2.9-.3-.8-.6-.6-.9-.7h-.7c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.2s1.4 3.7 1.6 4c.2.3 2.7 4.2 6.6 5.9.9.4 1.7.6 2.2.8.9.3 1.8.3 2.5.2.8-.1 2.3-.9 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.2-.4-.3-.8-.5z"/></symbol></svg>
+  <header class="cabecera solida">
+    <a class="marca" href="/" aria-label="Gravotech, inicio"><img src="img/logo-blanco.png" alt="Gravotech"></a>
+    <button class="menu-movil-boton" type="button" aria-expanded="false" aria-controls="menu-principal" aria-label="Abrir menú">☰</button>
+    <nav class="menu" id="menu-principal" aria-label="Principal">
+      <a href="/">Inicio</a>
+      <a href="/nosotros">Nosotros</a>
+      <details class="menu-grupo"><summary>Catálogo</summary><div class="menu-submenu"><a href="/catalogo">Ver todo el catálogo</a><a href="/catalogo?categoria=reconocimientos-acrilico">01 · Reconocimientos en acrílico</a><a href="/catalogo?categoria=placas">02 · Placas</a><a href="/catalogo?categoria=trofeos-copas-medallas">03 · Trofeos, copas y medallas</a><a href="/catalogo?categoria=sellos">04 · Sellos</a><a href="/catalogo?categoria=letreros-acrilicos">05 · Señales y letreros</a><a href="/catalogo?categoria=articulos-promocionales">06 · Artículos promocionales</a><a href="/catalogo?categoria=logocut">07 · Logo Cut</a></div></details>
+      <a href="/personalizados">Personalizados</a>
+      <details class="menu-grupo"><summary aria-current="page">Servicios</summary><div class="menu-submenu"><a href="/servicios">Todos los servicios</a><a href="/servicios#logo-cut">01 · Logo Cut</a><a href="/servicios#corte-grabado">02 · Corte y grabado láser</a><a href="/servicios#grabado-laser">03 · Grabado láser</a><a href="/servicios#impresion-uv">04 · Impresión digital UV</a><a href="/servicios#corte-cnc">05 · Corte CNC</a><a href="/servicios#corte-laser">06 · Corte CNC láser</a></div></details>
+      <details class="menu-grupo"><summary>Contacto</summary><div class="menu-submenu"><a href="/contacto">Contacto y ubicación</a><a href="/preguntas-frecuentes">Preguntas frecuentes</a></div></details>
+    </nav>
+    <button class="boton-estuche" id="abrir-estuche" type="button" aria-label="Abrir solicitud de presupuesto"><span>Solicitar presupuesto</span></button>
+  </header>
+  <main class="servicios-pagina con-fondo">
+    <div class="fondo-foto fondo-grabado" aria-hidden="true"></div>
+    <div class="envoltura servicios-contenido">
+      <header class="servicios-intro">
+        <h1>Servicios para dar forma a tus ideas.</h1>
+        <p>Del diseño a la pieza terminada, trabajamos con distintas técnicas y materiales para crear proyectos personalizados.</p>
+      </header>
+      <section class="servicios-lista" aria-label="Nuestros servicios">
+        <article class="servicio servicio-logo-cut" id="logo-cut">
+          <div class="logo-cut-visual" aria-hidden="true"><div class="logo-cut-figura"><span>Tu logo</span></div><span class="logo-cut-visual-texto">Tu marca, en otra dimensión</span></div>
+          <div class="servicio-cuerpo logo-cut-cuerpo">
+            <span class="servicio-numero">01</span>
+            <div><h2>Logo Cut</h2><p class="logo-cut-frase">Hacemos tangible tu creatividad.</p><p>Transformamos tu logo o diseño en un trofeo de acrílico que representa la identidad de tu marca.</p><a class="boton boton-oro logo-cut-boton" href="https://wa.me/18297224461?text=Hola%20Gravotech%2C%20quiero%20informaci%C3%B3n%20sobre%20Logo%20Cut." target="_blank" rel="noopener noreferrer">Consulta sobre Logo Cut</a><p><a class="sobre-enlace" href="/catalogo?categoria=logocut">Ver piezas Logo Cut en el catálogo →</a></p></div>
+          </div>
+        </article>
+        <article class="servicio" id="corte-grabado"><img src="img/servicios/corte-grabado.webp" alt="Corte láser de una pieza" width="1200" height="675" loading="lazy"><div class="servicio-cuerpo"><span class="servicio-numero">02</span><div><h2>Corte y grabado láser</h2><p>Ofrecemos corte y grabado láser para empresas y particulares.</p><p class="servicio-detalle">Materiales: madera, acrílico, cuero, aluminio, porcelanato, mármol y granito.</p><p class="servicio-formatos">Archivos: SVG, PDF y PNG.</p></div></div></article>
+        <article class="servicio" id="grabado-laser"><img src="img/servicios/grabado-laser.webp" alt="Grabado láser sobre una pieza de madera" width="1200" height="675" loading="lazy"><div class="servicio-cuerpo"><span class="servicio-numero">03</span><div><h2>Grabado láser</h2><p>Personalizamos piezas con nombres, logotipos y diseños para empresas y particulares.</p><p class="servicio-detalle">Materiales: madera, acrílico, cuero, aluminio, porcelanato, mármol y granito.</p><p class="servicio-formatos">Archivos: SVG, PDF y PNG.</p></div></div></article>
+        <article class="servicio" id="impresion-uv"><img src="img/servicios/impresion-uv.webp" alt="Equipo de impresión digital" width="600" height="399" loading="lazy"><div class="servicio-cuerpo"><span class="servicio-numero">04</span><div><h2>Impresión digital UV</h2><p>Imprimimos diseños a color sobre diferentes superficies para dar identidad a cada proyecto.</p><p class="servicio-detalle">Materiales: plástico, vidrio, metal y madera.</p><p class="servicio-formatos">Archivos: PDF, JPEG, PNG y TIFF.</p></div></div></article>
+        <article class="servicio" id="corte-cnc"><img src="img/servicios/corte-cnc.webp" alt="Corte de precisión de una pieza de metal" width="1200" height="675" loading="lazy"><div class="servicio-cuerpo"><span class="servicio-numero">05</span><div><h2>Corte CNC</h2><p>Fabricamos piezas a partir de tus diseños con corte CNC para proyectos personalizados.</p><p class="servicio-detalle">Materiales: madera, plástico, metal y otros materiales.</p><p class="servicio-formatos">Archivos: CAD y vectoriales.</p></div></div></article>
+        <article class="servicio" id="corte-laser"><img src="img/servicios/corte-laser.webp" alt="Corte láser de una pieza" width="1200" height="675" loading="lazy"><div class="servicio-cuerpo"><span class="servicio-numero">06</span><div><h2>Corte CNC láser</h2><p>Cortamos formas y detalles para piezas individuales o proyectos en serie.</p><p class="servicio-detalle">Materiales: madera, acrílico, cartón y tela.</p><p class="servicio-formatos">Archivos: formatos vectoriales.</p></div></div></article>
+      </section>
+      <div class="servicios-contacto"><div><h2>Hablemos de tu proyecto.</h2><p>Cuéntanos qué necesitas y te ayudamos a encontrar la técnica adecuada.</p><p><a class="sobre-enlace" href="/preguntas-frecuentes">Consulta las preguntas frecuentes →</a></p></div><a class="boton boton-oro" href="/contacto">Contáctanos</a></div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="envoltura pie-rejilla">
+      <div class="pie-marca">
+        <a href="/" aria-label="Gravotech, inicio"><img src="img/logo-blanco.png" alt="Gravotech" width="609" height="154" class="pie-logo"></a>
+        <p>Reconocimientos, placas, trofeos y piezas personalizadas para celebrar cada logro.</p>
+      </div>
+      <nav aria-label="Explorar"><h2>Explorar</h2><ul class="pie-lista"><li><a href="/">Inicio</a></li><li><a href="/nosotros">Quiénes somos</a></li><li><a href="/catalogo">Catálogo</a></li><li><a href="/personalizados">Personalizados</a></li><li><a href="/servicios">Servicios</a></li><li><a href="/preguntas-frecuentes">Preguntas frecuentes</a></li></ul></nav>
+      <div><h2>Contacto</h2><ul class="pie-lista"><li><a href="https://wa.me/18297224461" target="_blank" rel="noopener">WhatsApp: 829-722-4461</a></li><li><a href="https://wa.me/18095353237" target="_blank" rel="noopener">WhatsApp: 809-535-3237</a></li><li><a href="mailto:gravotechrd@gmail.com">gravotechrd@gmail.com</a></li></ul></div>
+      <div><h2>Ubicación</h2><p>Santo Domingo, República Dominicana</p><a class="pie-ubicacion" href="/contacto">Consultar ubicación y visita →</a></div>
+    </div>
+    <div class="envoltura pie-inferior"><span>© <span data-pie-ano>2026</span> Gravotech RD</span><span>Hecho en Santo Domingo</span></div>
+  </footer>
+  <script src="js/cabecera.js" defer></script>
+  <script src="js/servicios.js" defer></script>
+  <script src="js/navegacion.js" defer></script>
+  <aside class="estuche" id="estuche" aria-labelledby="estuche-titulo" hidden>
+    <div class="estuche-velo" id="estuche-velo"></div>
+    <div class="estuche-caja" role="dialog" aria-modal="true" aria-labelledby="estuche-titulo">
+      <div class="estuche-cabeza">
+        <h2 id="estuche-titulo">Solicitar presupuesto</h2>
+        <button class="cerrar" id="estuche-cerrar" type="button" aria-label="Cerrar solicitud de presupuesto">×</button>
+      </div>
+      <div class="estuche-paso" id="paso-lista">
+        <ul class="estuche-lista" id="estuche-lista"></ul>
+        <div class="estuche-vacio" id="estuche-vacio">
+          <p>Aún no has agregado piezas a tu solicitud.</p>
+          <p>Elige una pieza del catálogo o diseña una en Personalizados.</p>
+        </div>
+        <div class="estuche-pie">
+          <p class="estuche-resumen" id="estuche-resumen"></p>
+          <button class="boton boton-oro" id="estuche-continuar" type="button">Continuar con mi solicitud</button>
+        </div>
+      </div>
+      <form class="estuche-paso presupuesto-form" id="paso-datos" hidden>
+        <p class="estuche-explica presupuesto-intro">Cuéntanos tu idea y prepara tu consulta para enviarla por WhatsApp.</p>
+        <div class="presupuesto-campos">
+          <label>Nombre completo <span aria-hidden="true">*</span><input id="dato-nombre" required autocomplete="name" placeholder="Tu nombre completo"></label>
+          <label>Correo electrónico <span>opcional</span><input id="dato-email" type="email" autocomplete="email" placeholder="tu@email.com"></label>
+          <label>Teléfono / WhatsApp <span>opcional</span><input id="dato-telefono" type="tel" autocomplete="tel" placeholder="Tu número de contacto"></label>
+          <label>Tipo de pieza <span>opcional</span><select id="dato-tipo"><option value="">Seleccionar</option><option>Reconocimiento en acrílico</option><option>Trofeo, copa o medalla</option><option>Placa</option><option>Sello</option><option>Señal o letrero</option><option>Artículo personalizado</option><option>Otro</option></select></label>
+          <label>Empresa o institución <span>opcional</span><input id="dato-empresa" autocomplete="organization" placeholder="Nombre de tu empresa"></label>
+          <label>Fecha del evento <span>opcional</span><input id="dato-fecha" type="date"></label>
+          <label class="presupuesto-ancho">Cantidad estimada <span>opcional</span><input id="dato-cantidad" type="number" min="1" inputmode="numeric" placeholder="Ej.: 10"></label>
+          <label class="presupuesto-ancho">Mensaje <span>opcional</span><textarea id="dato-notas" rows="3" placeholder="Cuéntanos sobre tu proyecto: diseño, material, fecha de entrega o cualquier otro detalle."></textarea></label>
+        </div>
+        <p class="presupuesto-adjuntos">¿Tienes un logo o boceto? Puedes enviarlo a <a href="mailto:gravotechrd@gmail.com">gravotechrd@gmail.com</a> e indicar tu nombre.</p>
+        <div class="estuche-pie presupuesto-acciones">
+          <button class="boton boton-linea" id="datos-volver" type="button">Ver piezas seleccionadas</button>
+          <button class="boton boton-oro" type="submit">Preparar consulta</button>
+        </div>
+      </form>
+      <div class="estuche-paso" id="paso-listo" hidden>
+        <div class="sello" aria-hidden="true"><span>G</span></div>
+        <h3>Tu solicitud de presupuesto está lista</h3>
+        <p class="estuche-explica">Revisa tu mensaje y envíalo a Gravotech por WhatsApp.</p>
+        <pre class="mensaje-wa" id="mensaje-wa"></pre>
+        <div class="estuche-pie">
+          <button class="boton boton-linea" id="copiar-pedido" type="button">Copiar solicitud</button>
+          <a class="boton boton-oro" id="enviar-wa" href="#" target="_blank" rel="noopener">Abrir en WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script type="module" src="js/presupuesto-page.js"></script>
+</body>
+</html>
