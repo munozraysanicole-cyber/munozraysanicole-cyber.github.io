@@ -15,7 +15,13 @@ import { muestrear, encoger } from './acrilico.js';
 import { CALCOS_RECT } from './calcos-rect.js';
 import { CALCOS_CDR } from './calcos-cdr.js';
 import { TEXTOS } from './textos-acrilico.js';
+import { PANELES_R4 as R4, geometriaR4 } from './biseles-r4.js';
+// tools/revision-acrilicos.html?antes también desactiva R4 para comparar con el original
+const PANELES_R4 = globalThis.GT_SIN_AJUSTES_BISEL ? {} : R4;
 import { BISELES } from './biseles-fichas.js';
+import { AJUSTES_BISEL as AJUSTES, PROPUESTAS_BISEL } from './biseles-ajustes.js';
+// tools/revision-acrilicos.html: ?antes desactiva las correcciones y ?propuesta activa las pendientes de aprobación
+const AJUSTES_BISEL = globalThis.GT_SIN_AJUSTES_BISEL ? {} : globalThis.GT_PROPUESTAS_BISEL ? { ...AJUSTES, ...PROPUESTAS_BISEL } : AJUSTES;
 import { ENDEREZAR, estiramiento } from './enderezar-params.js';
 import { fuentesGrabado } from './fuentes.js';
 
@@ -52,6 +58,20 @@ for (const [s, b] of Object.entries(BISELES)) {
   if (b.hondura) k.cdr.hondura = b.hondura;
   if (b.pendiente) { k.cdr.pendiente = b.pendiente; k.cdr.hondura = 0.75; }
   k.biselCristal = true;
+}
+
+// Acotar R4 a los nueve slugs, después de combinar los calcos generados.
+for (const [slug, panel] of Object.entries(PANELES_R4)) {
+  const k = CALCOS_RECT[slug];
+  if (!k) continue;
+  k.cdr = { ...k.cdr, ext: panel.ext, cara: panel.cara, soloFrente: true };
+  if (panel.oro) k.incrustaciones = [{p: panel.oro, tinte: 'color'}];
+}
+
+// correcciones por modelo (biseles-ajustes.js): el frente único pasa a la ruta del taller que lo lee
+for (const [s, aj] of Object.entries(AJUSTES_BISEL)) {
+  const k = CALCOS_RECT[s];
+  if (k?.cdr && aj.soloFrente !== undefined) k.cdr = { ...k.cdr, soloFrente: aj.soloFrente };
 }
 
 export const tieneFrontal = (slug) => Boolean(CALCOS_RECT[slug]);
@@ -175,15 +195,27 @@ function gemaGeometria(pts3, T, d, bt) {
 // Bisel del taller: la cara plana (línea de bisel del CorelDRAW) queda arriba y el canto baja según lo
 // lejos que esté de la cara, como lo deja la biseladora: donde la línea toca el canto no hay bisel, y en
 // las esquinas quedan los triángulos de gema. Las tiras entre canto y cara se cosen con la diagonal más corta.
-function biselTaller(ext3, cara3, T, soloFrente = false, hondura = 0.6, pendiente = 0.55) {
-  const P = [];
-  for (let i = 0; i < ext3.length; i++) {
-    const a = ext3[i], b = ext3[(i + 1) % ext3.length], n = Math.max(1, Math.ceil(a.distanceTo(b) / 0.04));
-    for (let k = 0; k < n; k++) P.push(a.clone().lerp(b, k / n));
+// aj (biseles-ajustes.js, por slug): { angulo, reserva, compuesto, remates:[{A,B,C}] } en coordenadas 3D locales.
+//  - angulo: sección del bisel respecto del frente (d = w·tan θ, w = distancia a la cara plana).
+//  - Si la caída no cabe en el espesor (doble talla: T/2 por lado; frente único: T), el tramo se resuelve como
+//    COMPUESTO: corte exterior al mismo ángulo y una transición interior más suave hasta la línea de bisel.
+//  - remates: microfaceta plana A–B–C en una esquina (A y B sobre el canto, C vértice de la cara plana).
+function biselTaller(ext3, cara3, T, soloFrente = false, hondura = 0.6, pendiente = 0.55, aj = null) {
+  let P = [], par = [];
+  const N = ext3.length;
+  for (let i = 0; i < N; i++) {
+    const a = ext3[i], b = ext3[(i + 1) % N], n = Math.max(1, Math.ceil(a.distanceTo(b) / 0.04));
+    for (let k = 0; k < n; k++) { P.push(a.clone().lerp(b, k / n)); par.push(i + k / n); }
   }
   const C = cara3.map((v) => v.clone());
-  if (THREE.ShapeUtils.isClockWise(P)) P.reverse();
+  // pareado (cara = contorno desplazado vértice a vértice): cada tramo del canto se cose a su arista paralela
+  const pareado = Boolean(aj?.pareado) && cara3.length === N;
+  if (THREE.ShapeUtils.isClockWise(P)) { P.reverse(); par = par.reverse().map((u) => (((N - 1 - u) % N) + N) % N); }
   if (THREE.ShapeUtils.isClockWise(C)) C.reverse();
+  if (pareado) {   // el anillo empieza en el vértice 0, que corresponde al vértice 0 de la cara
+    const i0 = par.findIndex((u) => Math.abs(u) < 1e-9);
+    P = [...P.slice(i0), ...P.slice(0, i0)]; par = [...par.slice(i0), ...par.slice(0, i0)];
+  }
   const n = P.length, m = C.length, h = T / 2;
   const distSeg = (p, a, b) => {
     const ab = b.clone().sub(a), l = ab.lengthSq();
@@ -191,7 +223,31 @@ function biselTaller(ext3, cara3, T, soloFrente = false, hondura = 0.6, pendient
     return p.distanceTo(a.clone().add(ab.multiplyScalar(t)));
   };
   // hondura del bisel: proporcional a su ancho (unos 29°), sin pasar del 60 % de media pieza
-  const zE = P.map((p) => { let d = Infinity; for (let j = 0; j < m; j++) d = Math.min(d, distSeg(p, C[j], C[(j + 1) % m])); return h - Math.min(d * pendiente, h * hondura); });
+  const tanA = aj?.angulo ? Math.tan(THREE.MathUtils.degToRad(aj.angulo)) : null;
+  const tanMin = Math.tan(THREE.MathUtils.degToRad(aj?.anguloMin ?? 44));
+  const dMax = soloFrente ? T * (1 - (aj?.reserva ?? 0.01)) : h * (1 - (aj?.reserva ?? 0.01));
+  // distancia a la cara plana; frente a un vértice convexo, la de la recta más lejana de sus dos aristas: así los
+  // planos de los biseles vecinos se cortan en una arista viva en vez de formar un cono en la esquina
+  const fuera = (p, a, b) => { const ab = b.clone().sub(a); return -(ab.x * (p.y - a.y) - ab.y * (p.x - a.x)) / (ab.length() || 1); };
+  const cerca = (p) => {
+    let d = Infinity, q = null, jv = -1, js = -1;
+    for (let j = 0; j < m; j++) {
+      const a = C[j], ab = C[(j + 1) % m].clone().sub(a), l = ab.lengthSq();
+      const t = l ? Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / l)) : 0, c = a.clone().add(ab.multiplyScalar(t)), e = p.distanceTo(c);
+      if (e < d - 1e-12) { d = e; q = c; jv = t <= 0 ? j : t >= 1 ? (j + 1) % m : -1; js = j; }
+    }
+    if (jv >= 0) {
+      const a = C[(jv - 1 + m) % m], v = C[jv], b = C[(jv + 1) % m];
+      const convexo = (v.x - a.x) * (b.y - v.y) - (v.y - a.y) * (b.x - v.x) > 0;
+      if (convexo) d = Math.max(0, fuera(p, a, v), fuera(p, v, b));
+      js = -1;
+    }
+    return { d, q, js };
+  };
+  const D = P.map(cerca);
+  // con ajuste: 43.5° donde cabe; si no, la caída máxima mientras el ángulo no baje de 42°; por debajo, tramo compuesto
+  const zE = tanA ? D.map(({ d }) => h - Math.min(d * tanA, dMax))
+    : P.map((p) => { let d = Infinity; for (let j = 0; j < m; j++) d = Math.min(d, distSeg(p, C[j], C[(j + 1) % m])); return h - Math.min(d * pendiente, h * hondura); });
   // costura: cada punto del canto se ordena por dónde cae su punto más cercano sobre la cara
   // (recorrido de la cara de 0 a 1); así canto y cara avanzan juntos aunque tengan distinta densidad
   const largoC = [0];
@@ -208,15 +264,68 @@ function biselTaller(ext3, cara3, T, soloFrente = false, hondura = 0.6, pendient
     return u;
   };
   let j0 = 0;
-  for (let j = 1; j < m; j++) if (C[j].distanceTo(P[0]) < C[j0].distanceTo(P[0])) j0 = j;
+  if (!pareado) for (let j = 1; j < m; j++) if (C[j].distanceTo(P[0]) < C[j0].distanceTo(P[0])) j0 = j;
+  // con ajuste: la costura empieza en el vértice de la cara donde cae la proyección de P[0] (no en el más cercano),
+  // y el recorrido de la cara se desenrolla sin saltos; así ningún punto del canto se cose a toda la cara de una vez
+  let U = null;
+  if (aj && !pareado) {
+    U = [proy(P[0])];
+    for (let i = 1; i < n; i++) { let u = proy(P[i]); while (u - U[i - 1] > 0.5) u -= 1; while (U[i - 1] - u > 0.5) u += 1; U.push(u); }
+    const b0 = ((U[0] % 1) + 1) % 1;
+    j0 = 0; for (let j = 0; j < m; j++) if (largoC[j] / totalC <= b0 + 1e-12) j0 = j;
+    const s0 = U[0] - (b0 - largoC[j0] / totalC);   // valor de U en el vértice C[j0]
+    U = U.map((u) => u - s0);
+    U.push(U[0] + 1);
+  }
   const u0 = largoC[j0] / totalC;
-  const vC = []; for (let j = 0; j <= m; j++) vC.push(j === m ? 1 : (((largoC[(j0 + j) % m] / totalC - u0) % 1) + 1) % 1);
-  const uE = [];
-  for (let i = 0; i <= n; i++) {
+  const vC = []; for (let j = 0; j <= m; j++) vC.push(pareado ? j / m : j === m ? 1 : (((largoC[(j0 + j) % m] / totalC - u0) % 1) + 1) % 1);
+  const uE = pareado ? [...par.map((u) => u / N), 1] : U ? U.map((u, i) => Math.max(0, u)) : [];
+  if (U) for (let i = 1; i <= n; i++) uE[i] = Math.max(uE[i], uE[i - 1]);
+  for (let i = 0; i <= n && !pareado && !U; i++) {
     let u = i === n ? 1 : (((proy(P[i]) - u0) % 1) + 1) % 1;
     if (i > 0 && i < n && u < uE[i - 1] && uE[i - 1] - u > 0.5) u = 1;  // el final que da la vuelta
     uE.push(i > 0 ? Math.max(u, uE[i - 1]) : (u > 0.5 ? 0 : u));
   }
+  // tramos que conservan la talla original (PENDIENTE de aprobación): entre A y B, la caída de siempre
+  const masCercaP = (q) => { let k = 0; for (let i = 1; i < n; i++) if (P[i].distanceTo(q) < P[k].distanceTo(q)) k = i; return k; };
+  const original = new Array(n).fill(false);
+  for (const t of aj?.originales || []) {
+    let iA = masCercaP(t.A), iB = masCercaP(t.B);
+    if ((iB - iA + n) % n > n / 2) [iA, iB] = [iB, iA];
+    for (let i = iA; ; i = (i + 1) % n) {
+      let d = Infinity; for (let j = 0; j < m; j++) d = Math.min(d, distSeg(P[i], C[j], C[(j + 1) % m]));
+      zE[i] = h - Math.min(d * pendiente, h * hondura); original[i] = true;
+      if (i === iB) break;
+    }
+  }
+  // remates: los puntos del canto entre A y B quedan sobre el plano A–B–C y se cosen solo al vértice C
+  const enRemate = new Array(n).fill(null);
+  for (const r of aj?.remates || []) {
+    const masCerca = (arr, q) => { let k = 0; for (let i = 1; i < arr.length; i++) if (arr[i].distanceTo(q) < arr[k].distanceTo(q)) k = i; return k; };
+    let iA = masCerca(P, r.A), iB = masCerca(P, r.B);
+    const jC = masCerca(C, r.C);
+    if ((iB - iA + n) % n > n / 2) [iA, iB] = [iB, iA];   // el tramo corto entre A y B, en el sentido del anillo
+    const A3 = new THREE.Vector3(P[iA].x, P[iA].y, zE[iA]), B3 = new THREE.Vector3(P[iB].x, P[iB].y, zE[iB]), C3 = new THREE.Vector3(C[jC].x, C[jC].y, h);
+    const nor = B3.clone().sub(A3).cross(C3.clone().sub(A3));
+    const zPlano = (p) => C3.z - (nor.x * (p.x - C3.x) + nor.y * (p.y - C3.y)) / nor.z;
+    const v = vC[(jC - j0 + m) % m];
+    for (let i = iA; ; i = (i + 1) % n) {
+      zE[i] = zPlano(P[i]); enRemate[i] = { q: C[jC], zPlano };
+      if (i > 0) uE[i] = v;
+      if (i === iB) break;
+    }
+  }
+  for (let i = 1; i <= n; i++) uE[i] = Math.max(uE[i], uE[i - 1]);
+  // tramo compuesto: anillo intermedio M entre el canto y la cara (coplanar donde cabe el plano único)
+  const corto = D.map(({ d }, i) => Boolean(tanA) && !original[i] && d * tanMin > dMax + 1e-9);
+  const compuesto = tanA && aj.compuesto !== false && corto.some(Boolean);
+  const Mi = compuesto ? P.map((p, i) => {
+    // M a una fracción f del camino hacia la cara; donde cabe, en el mismo plano (sin arista); donde no, el corte
+    // exterior sube a 43.5° hasta M y desde ahí la transición. Nunca por encima del frente.
+    const r = enRemate[i], q = r ? r.q : D[i].q, de = D[i].d;
+    const f = r || !corto[i] ? 0.5 : Math.min(0.5, (0.5 * dMax) / (tanA * Math.max(de, 1e-9))), pm = p.clone().lerp(q, f);
+    return { p: pm, z: r ? r.zPlano(pm) : corto[i] ? zE[i] + f * de * tanA : zE[i] + f * (h - zE[i]) };
+  }) : null;
   const cara = [], bisel = [];
   let pos = cara;
   const tri = (a, b, c) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
@@ -234,9 +343,16 @@ function biselTaller(ext3, cara3, T, soloFrente = false, hondura = 0.6, pendient
     if (atrasPlana) continue;
     pos = bisel;
     let i = 0, j = 0;
-    const E = (k) => V3(P[k % n], lado * zE[k % n]), F = (k) => V3(C[(j0 + k) % m], lado * h);
+    const F = (k) => V3(C[(j0 + k) % m], lado * h);
+    let E = (k) => V3(P[k % n], lado * zE[k % n]);
+    if (Mi) {
+      const M = (k) => V3(Mi[k % n].p, lado * Mi[k % n].z);
+      for (let k = 0; k < n; k++) { T3(E(k), E(k + 1), M(k)); T3(E(k + 1), M(k + 1), M(k)); }
+      E = M;
+    }
     while (i < n || j < m) {
-      const avanzaCanto = j >= m || (i < n && uE[i + 1] <= vC[j + 1]);
+      // con ajuste, un punto del canto que cae justo en un vértice de la cara se cose a ESE vértice (no al anterior)
+      const avanzaCanto = j >= m || (i < n && (aj ? uE[i + 1] < vC[j + 1] - 1e-9 : uE[i + 1] <= vC[j + 1]));
       if (avanzaCanto) { T3(E(i), E(i + 1), F(j)); i++; } else { T3(E(i), F(j + 1), F(j)); j++; }
     }
   }
@@ -604,7 +720,8 @@ export function construirAcrilicoFrontal(slug, foto, { modo = 'foto' } = {}) {
   const cx = k.anillo ? k.anillo.cx : k.baseX ?? (Math.min(...xsC) + Math.max(...xsC)) / 2;
   const a3 = (pts) => pts.map(([x, y]) => new THREE.Vector2((x - cx) / U, (yb - y) / U));
   // grosor: con medidas del taller, 3/4" si la pieza va biselada y 1/2" si no (en cuadrícula, con su escala)
-  const T = (k.cdr ? (k.cdr.cara ? 0.75 : 0.5) * k.cdr.escala : k.grosor || 3.4) / U;
+  const panelR4 = PANELES_R4[slug];
+  const T = panelR4 ? panelR4.T / (panelR4.esc * U) : (k.cdr ? (k.cdr.cara ? 0.75 : 0.5) * k.cdr.escala : k.grosor || 3.4) / U;
   // sin bisel: solo el corte, con un pulido mínimo en el canto
   const faceta = k.cdr?.sinBisel ? 0.15 : k.faceta ?? 0.6;
   const gema = faceta >= 1;
@@ -627,7 +744,67 @@ export function construirAcrilicoFrontal(slug, foto, { modo = 'foto' } = {}) {
   const matBisel = enMadera ? matCuerpo : M.acrilicoBisel(k.biselCristal ? { lechoso: 0.9 } : undefined);
   const matCanto = materialCanto();
   let gCuerpo, formaCara;
-  if (k.cdr?.cara && !enMadera) {
+  // franjas de color integradas (Tríada, biseles-ajustes.js): las aletas dejan de ir apiladas por detrás y pasan a
+  // ser regiones de la MISMA pieza, en el mismo espesor, con los límites compartidos; el bisel corre por el contorno
+  // exterior de toda la envolvente y cada región lleva su color
+  let franjas = null;
+  const ajF = AJUSTES_BISEL[slug];
+  if (panelR4 && !enMadera) {
+    // R4 (biseles-r4.js): geometría cerrada de la ficha, antes de cualquier otro bisel
+    gCuerpo = geometriaR4(panelR4, cx, yb, U);
+    formaCara = new THREE.Shape(a3(limpiar(encoger(panelR4.cara, 0.15))));
+  } else if (ajF?.franjas && k.aletas?.length && !enMadera) {
+    const eje = k.eje ?? cx, h = T / 2;
+    const pie = (pts) => pts.map(([x, y]) => [x, y > yb - 0.08 ? yb + hundido : y]);
+    const regiones = [{ p: cara, tinte: null }];
+    let ocupado = [[cerrar(cara)]];
+    for (const a of k.aletas) {
+      const p = pie(a.curva ? muestrear(a.p) : a.p);
+      // la franja se prolonga en horizontal hasta el eje (barrido de cada arista); lo que ya ocupan el panel y las
+      // franjas interiores se resta, así cada color empieza exactamente donde termina el anterior (sin hueco ni solape)
+      const barrido = p.map((q, i) => { const b = p[(i + 1) % p.length]; return [cerrar([q, b, [eje, b[1]], [eje, q[1]]])]; })
+        .filter((pol) => Math.abs(area(pol[0].slice(0, -1))) > 1e-6);
+      const r = polygonClipping.difference(polygonClipping.union([cerrar(p)], ...barrido), ocupado);
+      for (const pol of r) { const q = limpiar(pol[0].slice(0, -1)); if (q.length >= 3 && Math.abs(area(q)) > 0.05) regiones.push({ p: q, tinte: a.tinte }); }
+      ocupado = polygonClipping.union(ocupado, r);
+    }
+    const exterior = limpiar(mayor(ocupado));
+    const plana = encoger(exterior, ajF.franjas.ancho ?? 1.25);   // sin limpiar: un vértice por vértice del contorno
+    const g0 = biselTaller(a3(exterior), a3(plana), T, false, 0.6, 0.55, ajF);
+    const R2 = regiones.map((r) => a3(r.p));
+    const enPol = (x, y, pol) => { let c = false; for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) { const a = pol[i], b = pol[j]; if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) c = !c; } return c; };
+    const distPol = (x, y, pol) => Math.min(...pol.map((v) => Math.hypot(v.x - x, v.y - y)));
+    const caras = regiones.map(() => []), biseles = regiones.map(() => []);
+    const pos = g0.getAttribute('position').array, gb = g0.groups[1];
+    for (let t = gb.start; t < gb.start + gb.count; t += 3) {
+      const x = (pos[t * 3] + pos[t * 3 + 3] + pos[t * 3 + 6]) / 3, y = (pos[t * 3 + 1] + pos[t * 3 + 4] + pos[t * 3 + 7]) / 3;
+      let ri = R2.findIndex((pol) => enPol(x, y, pol));
+      if (ri < 0) ri = R2.reduce((m, pol, i) => (distPol(x, y, pol) < distPol(x, y, R2[m]) ? i : m), 0);
+      for (let v = 0; v < 9; v++) biseles[ri].push(pos[t * 3 + v]);
+    }
+    // caras planas: cada región recortada por la línea de bisel, delante y detrás
+    regiones.forEach((r, ri) => {
+      for (const pol of polygonClipping.intersection([cerrar(r.p)], [cerrar(plana)])) {
+        const anillo = a3(limpiar(pol[0].slice(0, -1))), huecos = pol.slice(1).map((hh) => a3(limpiar(hh.slice(0, -1))));
+        if (anillo.length < 3) continue;
+        const todos = [...anillo, ...huecos.flat()];
+        for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(anillo, huecos)) {
+          let A = todos[a], B = todos[b], C = todos[c];
+          if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) < 0) [B, C] = [C, B];
+          caras[ri].push(A.x, A.y, h, B.x, B.y, h, C.x, C.y, h, A.x, A.y, -h, C.x, C.y, -h, B.x, B.y, -h);
+        }
+      }
+    });
+    const todo = [], g = new THREE.BufferGeometry();
+    regiones.forEach((r, ri) => {
+      g.addGroup(todo.length / 3, caras[ri].length / 3, ri * 2); todo.push(...caras[ri]);
+      g.addGroup(todo.length / 3, biseles[ri].length / 3, ri * 2 + 1); todo.push(...biseles[ri]);
+    });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(todo, 3));
+    gCuerpo = toCreasedNormals(g, THREE.MathUtils.degToRad(24));
+    franjas = regiones;
+    formaCara = new THREE.Shape(a3(limpiar(encoger(cara, bs * U * 1.3))));
+  } else if (k.cdr?.cara && !enMadera) {
     // cara plana del taller, cortada y prolongada en la ranura igual que el contorno
     let plana = k.cdr.zonas ? cuerpoConZonas(k, k.cdr.cara) : k.cdr.cara;
     if (!k.anillo && !k.soporte) {
@@ -638,7 +815,9 @@ export function construirAcrilicoFrontal(slug, foto, { modo = 'foto' } = {}) {
     // las piezas talladas como gema): sin él las esquinas quedaban vivas
     const minimo = k.cdr.minimo ?? ((k.faceta ?? 0.6) >= 1 ? k.faceta * 0.55 : 0.4);
     plana = limpiar(interseccion(plana, limpiar(encoger(cara, minimo))));
-    gCuerpo = biselTaller(a3(cara), a3(plana), T, k.cdr.soloFrente, k.cdr.hondura ?? 0.6, k.cdr.pendiente ?? 0.55);
+    const a1 = (q) => a3([q])[0], A0 = AJUSTES_BISEL[slug];
+    const aj = A0 && { ...A0, remates: (A0.remates || []).map((r) => ({ A: a1(r.A), B: a1(r.B), C: a1(r.C) })), originales: (A0.originales || []).map((t) => ({ A: a1(t.A), B: a1(t.B) })) };
+    gCuerpo = biselTaller(a3(cara), a3(plana), T, k.cdr.soloFrente, k.cdr.hondura ?? 0.6, k.cdr.pendiente ?? 0.55, aj);
     formaCara = new THREE.Shape(a3(limpiar(encoger(plana, 0.15))));
   } else if (k.biselesCalco && !enMadera) {
     // piezas sin archivo del taller con el bisel solo en algunas aristas (Cima: solo arriba): la faceta es una
@@ -666,6 +845,15 @@ export function construirAcrilicoFrontal(slug, foto, { modo = 'foto' } = {}) {
     plana = limpiar(interseccion(plana, limpiar(encoger(cara, 0.3))));
     gCuerpo = biselTaller(a3(cara), a3(plana), T, k.soloFrente);
     formaCara = new THREE.Shape(a3(limpiar(encoger(plana, 0.15))));
+  } else if (gema && AJUSTES_BISEL[slug]) {
+    // talla de gema corregida (biseles-ajustes.js): mismo ancho de bisel, sección al ángulo indicado, esquinas por
+    // intersección de planos y tramo compuesto donde la doble talla no cabe en el espesor
+    // la cara plana es el contorno desplazado vértice a vértice
+    // sanear: el contorno puede retroceder sobre su propia línea (Himalaya E5–E7); la unión quita esas láminas sin área
+    const exterior = AJUSTES_BISEL[slug].sanear ? limpiar(mayor(polygonClipping.union([cerrar(cara)]))) : cara;
+    const plana = encoger(exterior, bs * U * 1.25);
+    gCuerpo = biselTaller(a3(exterior), a3(plana), T, false, 0.6, 0.55, { pareado: true, ...AJUSTES_BISEL[slug] });
+    formaCara = new THREE.Shape(a3(limpiar(encoger(cara, bs * U * 1.3))));
   } else if (gema) {
     gCuerpo = gemaGeometria(a3(cara), T, bs * 1.25, bt);
     formaCara = new THREE.Shape(a3(limpiar(encoger(cara, bs * U * 1.3))));
@@ -675,8 +863,8 @@ export function construirAcrilicoFrontal(slug, foto, { modo = 'foto' } = {}) {
     formaCara = new THREE.Shape(a3(limpiar(encoger(cara, bs * U * 1.05))));
   }
   // caras planas transparentes; biseles, facetas y canto con el material que destella
-  const cuerpo = new THREE.Mesh(gCuerpo, [matCuerpo, matBisel]);
-  const canto = new THREE.Mesh(gCuerpo, matCanto);
+  const cuerpo = new THREE.Mesh(gCuerpo, franjas ? franjas.flatMap(() => [matCuerpo, matBisel]) : [matCuerpo, matBisel]);
+  const canto = new THREE.Mesh(gCuerpo, franjas ? franjas.flatMap((r) => (r.tinte ? [materialCanto(r.tinte, 1.1), materialCanto(r.tinte, 1.1)] : [matCanto, matCanto])) : matCanto);
   canto.userData.sinSombra = true;
   canto.renderOrder = 6;
   interior.add(cuerpo);
@@ -690,6 +878,8 @@ export function construirAcrilicoFrontal(slug, foto, { modo = 'foto' } = {}) {
     if (!(t && t.startsWith('#'))) coloreables.push({ mat: m, claro: t === 'claro' });
     return m;
   };
+  // franjas integradas: cada región de color lleva el acrílico teñido de su aleta (cara y bisel)
+  if (franjas) franjas.forEach((r, ri) => { if (r.tinte) cuerpo.material[ri * 2] = cuerpo.material[ri * 2 + 1] = tinte(r.tinte); });
 
   // 4. Incrustaciones: acrílico de color fundido en la pieza, a ras de la cara
   const incrustaciones = k.incrustaciones || [];
@@ -908,7 +1098,7 @@ export function construirAcrilicoFrontal(slug, foto, { modo = 'foto' } = {}) {
 
   // 7. Aletas de color pegadas por detrás, que también entran en la base (en Himalaya, de pie y separadas)
   const pila = { izq: 0, der: 0 };
-  for (const a of k.aletas || []) {
+  for (const a of franjas ? [] : k.aletas || []) {
     let pts = a.curva ? muestrear(a.p) : a.p;
     pts = pts.map(([x, y]) => [x, y > yb - 0.08 ? yb + hundido : y]);
     const lado = pts.reduce((s, p) => s + p[0], 0) / pts.length < cx ? 'izq' : 'der';
